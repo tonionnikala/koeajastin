@@ -180,7 +180,7 @@ body.setup #setup{display:block}
   </div>
   <div class="chrome">
     <span id="dot" title="Yhteys"></span>
-    <span class="ver">Versio 11</span>
+    <span class="ver">Versio 12</span>
     <button class="chip" id="fsBtn">Koko näyttö</button>
     <button class="chip" id="leaveRoom">Vaihda huone</button>
   </div>
@@ -258,7 +258,7 @@ body.setup #setup{display:block}
       <div class="btns"><button class="b primary" id="bNotice">Näytä</button><button class="b" id="bNoticeClear">Piilota</button></div>
       <p class="hint">Ilmoitus näkyy korostettuna näytön alareunassa, kunnes piilotat sen.</p>
     </fieldset>
-    <p class="hint">Versio 11 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
+    <p class="hint">Versio 12 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
     <p class="hint">Tiedot kulkevat julkisen ntfy.sh-palvelun kautta. Älä kirjoita ohjeisiin salasanoja tai henkilötietoja.</p>
   </div>
 </div>
@@ -490,7 +490,7 @@ body.setup #setup{display:block}
       c.addEventListener("keydown", e => { if(e.key==="Backspace" && !c.value && i>0){ inputs[i-1].focus(); inputs[i-1].value=""; e.preventDefault(); } });
       inputs.push(c); cells.appendChild(c);
     }
-    const x = document.createElement("button"); x.type="button"; x.className="srvx"; x.textContent="× Poista palvelin"; x.setAttribute("aria-label","Poista palvelin");
+    const x = document.createElement("button"); x.type="button"; x.className="srvx"; x.textContent="× Poista palvelintieto"; x.setAttribute("aria-label","Poista palvelintieto");
     x.onclick = () => { row.remove(); if(!$("srvList").children.length) addSrvRow(); };
     const nt = document.createElement("input"); nt.type="text"; nt.className="snote"; nt.maxLength=60; nt.placeholder="Koe tai opettaja, esim. HI2 uusinta / Virtanen"; nt.setAttribute("aria-label","Koe tai opettaja"); nt.value = sv&&sv.note||"";
     row.append(nm, cells, nt, x); list.appendChild(row);
