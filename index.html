@@ -102,7 +102,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.4}
 #srvDisp{margin-bottom:.8em}
 #srvDisp:empty{display:none}
 .srvHead{font-size:calc(clamp(16px,1.6vw,30px)*var(--k,1));color:var(--muted);margin:0 0 .35em}
-.srv{display:flex;align-items:center;flex-wrap:wrap;gap:.25em .7em;margin:0 0 .45em;font-size:calc(clamp(20px,2.4vw,46px)*var(--k,1))}
+.srv{display:flex;align-items:center;flex-wrap:wrap;gap:0 .7em;margin:0 0 .85em;font-size:calc(clamp(20px,2.4vw,46px)*var(--k,1))}
 .srv .nm{font-weight:700;min-width:5ch}
 .srv .cd{display:flex;gap:.18em}
 .srv .cd span{display:inline-grid;place-items:center;width:1.25em;height:1.5em;border:2px solid var(--line);border-radius:.18em;background:var(--panel);font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:700}
@@ -115,7 +115,7 @@ textarea{min-height:130px;resize:vertical;line-height:1.4}
 .srvx{border:1px solid var(--line);background:transparent;border-radius:8px;height:36px;padding:0 12px;font-size:14px;cursor:pointer;color:var(--muted);margin-left:auto}
 .srvrow input.snote{flex:1 1 100%;font-size:15px;padding:8px 12px}
 .srvrow+.srvrow{border-top:1px dashed var(--line);padding-top:10px}
-.srv .nt{flex-basis:100%;color:var(--ink);font-size:.68em;margin-top:-.1em}
+.srv .nt{flex-basis:100%;color:var(--ink);font-size:.68em;line-height:1.15;margin-top:.12em}
 .ver{font-size:13px;color:var(--muted);align-self:center}
 /* ---------- piilotettavat osiot ---------- */
 #control legend{cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -180,7 +180,7 @@ body.setup #setup{display:block}
   </div>
   <div class="chrome">
     <span id="dot" title="Yhteys"></span>
-    <span class="ver">Versio 9</span>
+    <span class="ver">Versio 10</span>
     <button class="chip" id="fsBtn">Koko näyttö</button>
     <button class="chip" id="leaveRoom">Vaihda huone</button>
   </div>
@@ -258,7 +258,7 @@ body.setup #setup{display:block}
       <div class="btns"><button class="b primary" id="bNotice">Näytä</button><button class="b" id="bNoticeClear">Piilota</button></div>
       <p class="hint">Ilmoitus näkyy korostettuna näytön alareunassa, kunnes piilotat sen.</p>
     </fieldset>
-    <p class="hint">Versio 9 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
+    <p class="hint">Versio 10 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
     <p class="hint">Tiedot kulkevat julkisen ntfy.sh-palvelun kautta. Älä kirjoita ohjeisiin salasanoja tai henkilötietoja.</p>
   </div>
 </div>
