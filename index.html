@@ -180,7 +180,7 @@ body.setup #setup{display:block}
   </div>
   <div class="chrome">
     <span id="dot" title="Yhteys"></span>
-    <span class="ver">Versio 12</span>
+    <span class="ver">Versio 13</span>
     <button class="chip" id="fsBtn">Koko näyttö</button>
     <button class="chip" id="leaveRoom">Vaihda huone</button>
   </div>
@@ -258,7 +258,7 @@ body.setup #setup{display:block}
       <div class="btns"><button class="b primary" id="bNotice">Näytä</button><button class="b" id="bNoticeClear">Piilota</button></div>
       <p class="hint">Ilmoitus näkyy korostettuna näytön alareunassa, kunnes piilotat sen.</p>
     </fieldset>
-    <p class="hint">Versio 12 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
+    <p class="hint">Versio 13 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
     <p class="hint">Tiedot kulkevat julkisen ntfy.sh-palvelun kautta. Älä kirjoita ohjeisiin salasanoja tai henkilötietoja.</p>
   </div>
 </div>
@@ -325,7 +325,7 @@ body.setup #setup{display:block}
         const hd = document.createElement("p"); hd.className="srvHead"; hd.textContent = srvList.length>1 ? "Koepalvelimet" : "Koepalvelin"; box.appendChild(hd);
         srvList.forEach(x=>{
           const r=document.createElement("div"); r.className="srv";
-          const nm=document.createElement("span"); nm.className="nm"; nm.textContent=x.name||""; r.appendChild(nm);
+          const nm=document.createElement("span"); nm.className="nm"; nm.textContent=(x.name||"").toLowerCase(); r.appendChild(nm);
           const cd=document.createElement("span"); cd.className="cd";
           for(let i=0;i<6;i++){ const c=document.createElement("span"); c.textContent=(x.code||"")[i]||""; cd.appendChild(c); }
           r.appendChild(cd);
@@ -468,7 +468,8 @@ body.setup #setup{display:block}
   function addSrvRow(sv){
     const list = $("srvList"); if(list.children.length>=10) return;
     const row = document.createElement("div"); row.className="srvrow";
-    const nm = document.createElement("input"); nm.type="text"; nm.className="snm"; nm.maxLength=30; nm.placeholder="esim. kaato-paikka"; nm.setAttribute("aria-label","Palvelimen nimi"); nm.value = sv&&sv.name||"";
+    const nm = document.createElement("input"); nm.type="text"; nm.className="snm"; nm.maxLength=30; nm.placeholder="esim. kaato-paikka"; nm.setAttribute("aria-label","Palvelimen nimi"); nm.value = (sv&&sv.name||"").toLowerCase(); nm.autocapitalize="off";
+    nm.addEventListener("input", () => { const p = nm.selectionStart; nm.value = nm.value.toLowerCase(); try{ nm.setSelectionRange(p,p); }catch(e){} });
     const cells = document.createElement("div"); cells.className="cells";
     const inputs = [];
     for(let i=0;i<6;i++){
@@ -502,7 +503,7 @@ body.setup #setup{display:block}
   }
   function readServers(){
     return Array.from($("srvList").children).map(r=>({
-      name: r.querySelector(".snm").value.trim(),
+      name: r.querySelector(".snm").value.trim().toLowerCase(),
       code: Array.from(r.querySelectorAll(".cells input")).map(c=>c.value||" ").join("").trimEnd(),
       note: r.querySelector(".snote").value.trim()
     })).filter(x=>x.name||x.code.trim()||x.note);
