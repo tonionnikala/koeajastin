@@ -180,7 +180,7 @@ body.setup #setup{display:block}
   </div>
   <div class="chrome">
     <span id="dot" title="Yhteys"></span>
-    <span class="ver">Versio 10</span>
+    <span class="ver">Versio 11</span>
     <button class="chip" id="fsBtn">Koko näyttö</button>
     <button class="chip" id="leaveRoom">Vaihda huone</button>
   </div>
@@ -216,7 +216,7 @@ body.setup #setup{display:block}
 
     <fieldset>
       <legend>Poistumisaika</legend>
-      <div id="cLeave" style="font-size:17px;font-weight:700">Poistua saa 30 min kokeen alusta.</div>
+      <div id="cLeave" style="font-size:17px;font-weight:700">Poistua saa 60 min kokeen alusta.</div>
       <div class="btns">
         <button class="b" data-leave="-5">−5 min</button>
         <button class="b" data-leave="5">+5 min</button>
@@ -258,7 +258,7 @@ body.setup #setup{display:block}
       <div class="btns"><button class="b primary" id="bNotice">Näytä</button><button class="b" id="bNoticeClear">Piilota</button></div>
       <p class="hint">Ilmoitus näkyy korostettuna näytön alareunassa, kunnes piilotat sen.</p>
     </fieldset>
-    <p class="hint">Versio 10 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
+    <p class="hint">Versio 11 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
     <p class="hint">Tiedot kulkevat julkisen ntfy.sh-palvelun kautta. Älä kirjoita ohjeisiin salasanoja tai henkilötietoja.</p>
   </div>
 </div>
@@ -268,7 +268,7 @@ body.setup #setup{display:block}
   const RELAY = "https://ntfy.sh/";
   const PREFIX = "koeajastin-";
   const ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const DEFAULT = {title:"Koe", status:"idle", startAt:0, endAt:0, leaveAt:0, pausedRemaining:0, leaveMin:30, servers:[], instructions:"", notice:"", v:0};
+  const DEFAULT = {title:"Koe", status:"idle", startAt:0, endAt:0, leaveAt:0, pausedRemaining:0, leaveMin:60, servers:[], instructions:"", notice:"", v:0};
   let S = {...DEFAULT}, room = "", mode = "", es = null;
 
   const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){} } };
@@ -370,7 +370,7 @@ body.setup #setup{display:block}
     $("bPause").disabled=!active;
     document.querySelectorAll("[data-add]").forEach(b=>b.disabled=!(active||st==="ended"));
     $("bStop").disabled=!active;
-    const lvOn = (st==="running"||st==="paused"), lvIdle = st==="idle", lvMin0 = S.leaveMin ?? 30;
+    const lvOn = (st==="running"||st==="paused"), lvIdle = st==="idle", lvMin0 = S.leaveMin ?? 60;
     document.querySelectorAll("[data-leave]").forEach(b=>b.disabled=!(lvOn||lvIdle));
     ["bLeaveSet","fLeaveAt"].forEach(id=>$(id).disabled=!lvOn);
     $("bLeaveOff").disabled = !(lvOn||lvIdle) || (lvIdle && !lvMin0);
@@ -440,7 +440,7 @@ body.setup #setup{display:block}
     let dur=Math.max(1,parseInt($("fDur").value)||0)*60e3;
     const endStr=$("fEnd").value;
     if(endStr){ const [h,m]=endStr.split(":").map(Number); const d=new Date(); d.setHours(h,m,0,0); if(d.getTime()>now) dur=d.getTime()-now; }
-    const lvMin = Math.max(0, S.leaveMin ?? 30);
+    const lvMin = Math.max(0, S.leaveMin ?? 60);
     if(S.status==="running"&&S.endAt>now&&!confirm("Koe on jo käynnissä. Aloitetaanko alusta?")) return;
     commit({status:"running",startAt:now,endAt:now+dur,leaveAt:lvMin?now+lvMin*60e3:0,pausedRemaining:0,title:$("fTitle").value.trim()||S.title||"Koe"});
   };
@@ -456,7 +456,7 @@ body.setup #setup{display:block}
     else if(S.status==="running"&&d>0) commit({endAt:now+d});
   });
   $("bStop").onclick = () => { if(confirm("Lopetetaanko koe nyt?")) commit({status:"running",endAt:Date.now()-1}); };
-  $("bReset").onclick = () => { if(confirm("Nollataanko ajastin? Ohjeet säilyvät.")) commit({status:"idle",startAt:0,endAt:0,leaveAt:0,pausedRemaining:0}); };
+  $("bReset").onclick = () => { if(confirm("Nollataanko ajastin? Ohjeet säilyvät.")) commit({status:"idle",startAt:0,endAt:0,leaveAt:0,pausedRemaining:0,leaveMin:60}); };
   $("fTitle").addEventListener("change", e=>commit({title:e.target.value.trim()||"Koe"}));
   $("bInstr").onclick = () => commit({instructions:$("fInstr").value});
   $("bInstrClear").onclick = () => { $("fInstr").value=""; commit({instructions:""}); };
@@ -527,7 +527,7 @@ body.setup #setup{display:block}
   const leaveOn = () => S.status==="running"||S.status==="paused";
   document.querySelectorAll("[data-leave]").forEach(b=> b.onclick = () => {
     const d = parseInt(b.dataset.leave)*60e3, now = Date.now();
-    if(S.status==="idle"){ commit({leaveMin: Math.max(0, (S.leaveMin ?? 30) + d/60e3)}); return; }
+    if(S.status==="idle"){ commit({leaveMin: Math.max(0, (S.leaveMin ?? 60) + d/60e3)}); return; }
     if(!leaveOn()) return;
     const base = S.leaveAt || Math.max(now, S.startAt);
     commit({leaveAt: Math.max(S.startAt, base+d)});
