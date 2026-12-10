@@ -118,9 +118,9 @@ body.setup #setup{display:block}
 <div id="setup">
   <div class="setupwrap">
     <h1>Koeajastin</h1>
-    <p>Heijastettava näyttö ja puhelimen ohjaus yhdistetään samalla huonekoodilla. Tunnuksia ei tarvita.</p>
+    <p>Tykin näyttö ja puhelimen ohjaus yhdistetään samalla huonekoodilla. Tunnuksia ei tarvita.</p>
     <fieldset>
-      <legend>Heijastettava näyttö</legend>
+      <legend>Tämä kone on tykin näyttö</legend>
       <label for="codeIn">Huonekoodi (näkyy puhelimen ohjauksessa)</label>
       <input type="text" id="codeIn" maxlength="12" autocomplete="off" placeholder="ESIM. K7M4Q2XP">
       <div class="btns"><button class="b primary" id="joinDisp">Avaa näyttö</button></div>
@@ -162,7 +162,7 @@ body.setup #setup{display:block}
   <div class="ctlwrap">
     <div class="ctlhead"><h1>Opettajan ohjaus</h1><button class="chip" id="ctlLeave">Vaihda huone</button></div>
     <div class="roombox">
-      <div>Huonekoodi heijastettavalle näytölle:</div>
+      <div>Huonekoodi tykin koneelle:</div>
       <div class="code" id="roomCode">–</div>
       <div class="link" id="roomLink"></div>
       <div class="btns"><button class="b" id="copyLink">Kopioi näytön linkki</button></div>
@@ -187,6 +187,26 @@ body.setup #setup{display:block}
         <button class="b" data-add="10">+10 min</button><button class="b" data-add="15">+15 min</button>
       </div>
       <div class="btns"><button class="b danger" id="bStop">Lopeta koe</button><button class="b" id="bReset">Nollaa</button></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Poistumisaika</legend>
+      <div id="cLeave" style="font-size:17px;font-weight:700">Muokattavissa kokeen aikana.</div>
+      <div class="btns">
+        <button class="b" data-leave="-5">−5 min</button>
+        <button class="b" data-leave="5">+5 min</button>
+        <button class="b" data-leave="15">+15 min</button>
+      </div>
+      <label for="fLeaveAt">Poistua saa klo</label>
+      <div class="btns" style="margin-top:0;flex-wrap:nowrap">
+        <input type="time" id="fLeaveAt" style="flex:1 1 auto">
+        <button class="b primary" id="bLeaveSet" style="flex:0 0 auto">Aseta</button>
+      </div>
+      <div class="btns">
+        <button class="b" id="bLeaveNow">Salli poistuminen nyt</button>
+        <button class="b" id="bLeaveOff">Ei poistumisaikaa</button>
+      </div>
+      <p class="hint">Muutos näkyy tykillä heti. Ennen kokeen alkua poistumisaika annetaan yllä minuutteina.</p>
     </fieldset>
 
     <fieldset>
@@ -234,6 +254,7 @@ body.setup #setup{display:block}
     const u=x=>html?"<small>"+x+"</small>":" "+x;
     return h===0 ? m+u("min") : h+u("h")+" "+pad(m)+u("min");
   }
+  let lastLeaveFill = -1;
   function render(){
     const now=Date.now();
     $("nowClock").textContent="Klo "+hm(now);
@@ -274,6 +295,15 @@ body.setup #setup{display:block}
     $("bPause").disabled=!active;
     document.querySelectorAll("[data-add]").forEach(b=>b.disabled=!(active||st==="ended"));
     $("bStop").disabled=!active;
+    const lvOn = (st==="running"||st==="paused");
+    document.querySelectorAll("[data-leave]").forEach(b=>b.disabled=!lvOn);
+    ["bLeaveSet","bLeaveOff","fLeaveAt"].forEach(id=>$(id).disabled=!lvOn);
+    $("bLeaveNow").disabled = !lvOn || (S.leaveAt>0 && now>=S.leaveAt);
+    $("cLeave").textContent = !lvOn ? "Muokattavissa kokeen aikana."
+      : !S.leaveAt ? "Poistumisaikaa ei ole asetettu."
+      : now>=S.leaveAt ? "Poistuminen sallittu klo "+hm(S.leaveAt)+" alkaen."
+      : "Poistua saa klo "+hm(S.leaveAt)+" ("+Math.ceil((S.leaveAt-now)/60e3)+" min päästä)";
+    if(S.leaveAt!==lastLeaveFill && document.activeElement!==$("fLeaveAt")){ $("fLeaveAt").value = S.leaveAt ? hm(S.leaveAt) : ""; lastLeaveFill = S.leaveAt; }
   }
 
   // ---------- relay
@@ -284,7 +314,7 @@ body.setup #setup{display:block}
     if(es) es.close();
     setConn("", "Yhdistetään…");
     es = new EventSource(RELAY+PREFIX+room+"/sse?since=all");
-    es.onopen = () => setConn("on", "Yhdistetty – muutokset näkyvät heti.");
+    es.onopen = () => setConn("on", "Yhdistetty – muutokset näkyvät tykillä heti.");
     es.onerror = () => setConn("off", "Yhteys katkesi – yritetään uudelleen. Ajastin jatkaa silti.");
     es.onmessage = ev => {
       try{
@@ -356,10 +386,26 @@ body.setup #setup{display:block}
   $("bNotice").onclick = () => { const v=$("fNotice").value.trim(); if(v) commit({notice:v}); };
   $("bNoticeClear").onclick = () => commit({notice:""});
 
-  ["Onhan puhelin äänettömänä ja laukussa.","Kirjaudu  ./abitti tunnuksella ja avaa koeympäristö.","Palauta lainaamasi välineet ennen kuin poistut salista."].forEach(t=>{
+  // ---- poistumisajan muokkaus kesken kokeen
+  const leaveOn = () => S.status==="running"||S.status==="paused";
+  document.querySelectorAll("[data-leave]").forEach(b=> b.onclick = () => {
+    if(!leaveOn()) return;
+    const d = parseInt(b.dataset.leave)*60e3, now = Date.now();
+    const base = S.leaveAt || Math.max(now, S.startAt);
+    commit({leaveAt: Math.max(S.startAt, base+d)});
+  });
+  $("bLeaveSet").onclick = () => {
+    const v = $("fLeaveAt").value; if(!v || !leaveOn()) return;
+    const [h,m] = v.split(":").map(Number); const d = new Date(S.startAt); d.setHours(h,m,0,0);
+    commit({leaveAt: Math.max(S.startAt, d.getTime())});
+  };
+  $("bLeaveNow").onclick = () => { if(leaveOn()) commit({leaveAt: Date.now()}); };
+  $("bLeaveOff").onclick = () => { if(leaveOn() && confirm("Piilotetaanko poistumisaika näytöltä?")) commit({leaveAt: 0}); };
+
+  ["Laita puhelin äänettömälle ja laukkuun.","Kirjaudu koneelle omilla tunnuksillasi ja avaa koeympäristö.","Kirjoita nimesi ja opiskelijanumerosi jokaiseen vastauspaperiin.","Palauta vastauksesi ennen kuin poistut salista."].forEach(t=>{
     const b=document.createElement("button"); b.type="button"; b.textContent="+ "+t.split(" ").slice(0,3).join(" ")+"…";
     b.onclick=()=>{ const ta=$("fInstr"); ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,"")+"\n":"")+t; }; $("presets").appendChild(b); });
-  ["Viimeiset 15 minuuttia.","Kysymyksiä/ongelmia: nosta käsi."].forEach(t=>{
+  ["Viimeiset 15 minuuttia.","Muista tallentaa ja palauttaa.","Kysymykset: nosta käsi."].forEach(t=>{
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>{$("fNotice").value=t;}; $("noticePresets").appendChild(b); });
 
   // ---------- projector niceties
