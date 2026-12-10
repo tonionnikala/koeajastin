@@ -112,10 +112,11 @@ textarea{min-height:130px;resize:vertical;line-height:1.4}
 .cells{display:flex;gap:4px}
 .cells input{width:34px;height:46px;padding:0;text-align:center;font-size:20px;font-weight:700;text-transform:uppercase;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .cells input:nth-child(5){margin-left:8px}
-.srvx{border:1px solid var(--line);background:transparent;border-radius:8px;width:40px;height:46px;font-size:20px;cursor:pointer;color:var(--muted)}
+.srvx{border:1px solid var(--line);background:transparent;border-radius:8px;height:36px;padding:0 12px;font-size:14px;cursor:pointer;color:var(--muted);margin-left:auto}
 .srvrow input.snote{flex:1 1 100%;font-size:15px;padding:8px 12px}
 .srvrow+.srvrow{border-top:1px dashed var(--line);padding-top:10px}
-.srv .nt{flex-basis:100%;color:var(--muted);font-size:.62em;margin-top:-.1em}
+.srv .nt{flex-basis:100%;color:var(--ink);font-size:.68em;margin-top:-.1em}
+.ver{font-size:13px;color:var(--muted);align-self:center}
 /* ---------- piilotettavat osiot ---------- */
 #control legend{cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #control legend::after{content:"";flex:0 0 auto;width:.5em;height:.5em;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 6px .2em 0;transition:transform .2s}
@@ -179,6 +180,7 @@ body.setup #setup{display:block}
   </div>
   <div class="chrome">
     <span id="dot" title="Yhteys"></span>
+    <span class="ver">Versio 8</span>
     <button class="chip" id="fsBtn">Koko näyttö</button>
     <button class="chip" id="leaveRoom">Vaihda huone</button>
   </div>
@@ -256,6 +258,7 @@ body.setup #setup{display:block}
       <div class="btns"><button class="b primary" id="bNotice">Näytä</button><button class="b" id="bNoticeClear">Piilota</button></div>
       <p class="hint">Ilmoitus näkyy korostettuna näytön alareunassa, kunnes piilotat sen.</p>
     </fieldset>
+    <p class="hint">Versio 8 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
     <p class="hint">Tiedot kulkevat julkisen ntfy.sh-palvelun kautta. Älä kirjoita ohjeisiin salasanoja tai henkilötietoja.</p>
   </div>
 </div>
@@ -466,10 +469,10 @@ body.setup #setup{display:block}
       c.addEventListener("keydown", e => { if(e.key==="Backspace" && !c.value && i>0){ inputs[i-1].focus(); inputs[i-1].value=""; e.preventDefault(); } });
       inputs.push(c); cells.appendChild(c);
     }
-    const x = document.createElement("button"); x.type="button"; x.className="srvx"; x.textContent="×"; x.setAttribute("aria-label","Poista palvelin");
+    const x = document.createElement("button"); x.type="button"; x.className="srvx"; x.textContent="× Poista palvelin"; x.setAttribute("aria-label","Poista palvelin");
     x.onclick = () => { row.remove(); if(!$("srvList").children.length) addSrvRow(); };
     const nt = document.createElement("input"); nt.type="text"; nt.className="snote"; nt.maxLength=60; nt.placeholder="Koe tai opettaja, esim. HI2 uusinta / Virtanen"; nt.setAttribute("aria-label","Koe tai opettaja"); nt.value = sv&&sv.note||"";
-    row.append(nm, cells, x, nt); list.appendChild(row);
+    row.append(nm, cells, nt, x); list.appendChild(row);
     return nm;
   }
   function fillServers(){
