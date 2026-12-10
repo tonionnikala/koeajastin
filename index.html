@@ -98,6 +98,21 @@ textarea{min-height:130px;resize:vertical;line-height:1.4}
 #conn{font-size:13px;color:var(--muted)}
 .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .presets button{border:1px dashed var(--line);background:transparent;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer}
+/* ---------- Abitti-palvelimet ---------- */
+#srvDisp{margin-bottom:.8em}
+#srvDisp:empty{display:none}
+.srvHead{font-size:clamp(16px,1.6vw,30px);color:var(--muted);margin:0 0 .35em}
+.srv{display:flex;align-items:center;flex-wrap:wrap;gap:.25em .7em;margin:0 0 .45em;font-size:clamp(20px,2.4vw,46px)}
+.srv .nm{font-weight:700;min-width:5ch}
+.srv .cd{display:flex;gap:.18em}
+.srv .cd span{display:inline-grid;place-items:center;width:1.25em;height:1.5em;border:2px solid var(--line);border-radius:.18em;background:var(--panel);font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:700}
+.srv .cd span:nth-child(5){margin-left:.35em}
+.srvrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.srvrow input.snm{flex:1 1 150px;width:auto}
+.cells{display:flex;gap:4px}
+.cells input{width:34px;height:46px;padding:0;text-align:center;font-size:20px;font-weight:700;text-transform:uppercase;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.cells input:nth-child(5){margin-left:8px}
+.srvx{border:1px solid var(--line);background:transparent;border-radius:8px;width:40px;height:46px;font-size:20px;cursor:pointer;color:var(--muted)}
 </style>
 <style>
 #setup{display:none;height:100%;overflow:auto}
@@ -140,7 +155,7 @@ body.setup #setup{display:block}
     <div id="nowClock" class="num">--:--</div>
   </div>
   <div class="main" id="mainGrid">
-    <div id="instrBox"><p id="instr"></p></div>
+    <div id="instrBox"><div id="srvDisp"></div><p id="instr"></p></div>
     <div class="timebox">
       <p id="status">Koe ei ole alkanut</p>
       <p id="remain" class="num">–</p>
@@ -176,10 +191,7 @@ body.setup #setup{display:block}
       <legend>Koeaika</legend>
       <label for="fTitle">Kokeen nimi</label>
       <input type="text" id="fTitle" maxlength="80" placeholder="Esim. Matematiikan välikoe">
-      <div class="row">
-        <div><label for="fDur">Kesto (min)</label><input type="number" id="fDur" min="1" value="180" inputmode="numeric"></div>
-        <div><label for="fLeave">Poistua saa (min)</label><input type="number" id="fLeave" min="0" value="30" inputmode="numeric"></div>
-      </div>
+      <label for="fDur">Kesto (min)</label><input type="number" id="fDur" min="1" value="180" inputmode="numeric">
       <label for="fEnd">…tai päättyy klo (valinnainen)</label>
       <input type="time" id="fEnd">
       <div class="btns"><button class="b primary" id="bStartBtn">Aloita koe</button><button class="b" id="bPause">Tauko</button></div>
@@ -192,7 +204,7 @@ body.setup #setup{display:block}
 
     <fieldset>
       <legend>Poistumisaika</legend>
-      <div id="cLeave" style="font-size:17px;font-weight:700">Muokattavissa kokeen aikana.</div>
+      <div id="cLeave" style="font-size:17px;font-weight:700">Poistua saa 30 min kokeen alusta.</div>
       <div class="btns">
         <button class="b" data-leave="-5">−5 min</button>
         <button class="b" data-leave="5">+5 min</button>
@@ -207,7 +219,17 @@ body.setup #setup{display:block}
         <button class="b" id="bLeaveNow">Salli poistuminen nyt</button>
         <button class="b" id="bLeaveOff">Ei poistumisaikaa</button>
       </div>
-      <p class="hint">Muutos näkyy tykillä heti. Ennen kokeen alkua poistumisaika annetaan yllä minuutteina.</p>
+      <p class="hint">Ennen kokeen alkua napit säätävät, montako minuuttia kokeen alusta saa poistua. Kokeen aikana muutos näkyy tykillä heti.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Abitti-palvelimet</legend>
+      <div id="srvList"></div>
+      <div class="btns">
+        <button class="b" id="bSrvAdd">+ Lisää palvelin</button>
+      </div>
+      <div class="btns"><button class="b primary" id="bSrvSend">Päivitä näytölle</button><button class="b" id="bSrvClear">Tyhjennä</button></div>
+      <p class="hint">Kirjoita palvelimen nimi (esim. kaato-paikka) ja koodi: neljä numeroa ja kaksi kirjainta. Koodin voi myös liittää kerralla ensimmäiseen ruutuun.</p>
     </fieldset>
 
     <fieldset>
@@ -233,7 +255,7 @@ body.setup #setup{display:block}
   const RELAY = "https://ntfy.sh/";
   const PREFIX = "koeajastin-";
   const ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const DEFAULT = {title:"Koe", status:"idle", startAt:0, endAt:0, leaveAt:0, pausedRemaining:0, instructions:"", notice:"", v:0};
+  const DEFAULT = {title:"Koe", status:"idle", startAt:0, endAt:0, leaveAt:0, pausedRemaining:0, leaveMin:30, servers:[], instructions:"", notice:"", v:0};
   let S = {...DEFAULT}, room = "", mode = "", es = null;
 
   const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v) }catch(e){} } };
@@ -255,14 +277,30 @@ body.setup #setup{display:block}
     const u=x=>html?"<small>"+x+"</small>":" "+x;
     return h===0 ? m+u("min") : h+u("h")+" "+pad(m)+u("min");
   }
-  let lastLeaveFill = -1;
+  let lastLeaveFill = -1, lastSrvDisp = null, lastSrvFill = null;
   function render(){
     const now=Date.now();
     $("nowClock").textContent="Klo "+hm(now);
     $("title").textContent=S.title||"Koe";
     const instr=(S.instructions||"").trim();
     $("instr").textContent=instr;
-    $("mainGrid").classList.toggle("noinstr",!instr);
+    const srvList = (S.servers||[]).filter(x=>x && (x.name||x.code));
+    const srvKey = JSON.stringify(srvList);
+    if(srvKey!==lastSrvDisp){
+      lastSrvDisp = srvKey; const box = $("srvDisp"); box.textContent = "";
+      if(srvList.length){
+        const hd = document.createElement("p"); hd.className="srvHead"; hd.textContent = srvList.length>1 ? "Koepalvelimet" : "Koepalvelin"; box.appendChild(hd);
+        srvList.forEach(x=>{
+          const r=document.createElement("div"); r.className="srv";
+          const nm=document.createElement("span"); nm.className="nm"; nm.textContent=x.name||""; r.appendChild(nm);
+          const cd=document.createElement("span"); cd.className="cd";
+          for(let i=0;i<6;i++){ const c=document.createElement("span"); c.textContent=(x.code||"")[i]||""; cd.appendChild(c); }
+          r.appendChild(cd); box.appendChild(r);
+        });
+      }
+    }
+    if(JSON.stringify(S.servers||[])!==lastSrvFill){ lastSrvFill = JSON.stringify(S.servers||[]); fillServers(); }
+    $("mainGrid").classList.toggle("noinstr", !instr && !srvList.length);
     const n=$("notice"); n.textContent=S.notice||""; n.classList.toggle("show",!!S.notice);
     let st=S.status, rem=remainingMs(now);
     if(st==="running"&&rem<=0) st="ended";
@@ -296,11 +334,13 @@ body.setup #setup{display:block}
     $("bPause").disabled=!active;
     document.querySelectorAll("[data-add]").forEach(b=>b.disabled=!(active||st==="ended"));
     $("bStop").disabled=!active;
-    const lvOn = (st==="running"||st==="paused");
-    document.querySelectorAll("[data-leave]").forEach(b=>b.disabled=!lvOn);
-    ["bLeaveSet","bLeaveOff","fLeaveAt"].forEach(id=>$(id).disabled=!lvOn);
+    const lvOn = (st==="running"||st==="paused"), lvIdle = st==="idle", lvMin0 = S.leaveMin ?? 30;
+    document.querySelectorAll("[data-leave]").forEach(b=>b.disabled=!(lvOn||lvIdle));
+    ["bLeaveSet","fLeaveAt"].forEach(id=>$(id).disabled=!lvOn);
+    $("bLeaveOff").disabled = !(lvOn||lvIdle) || (lvIdle && !lvMin0);
     $("bLeaveNow").disabled = !lvOn || (S.leaveAt>0 && now>=S.leaveAt);
-    $("cLeave").textContent = !lvOn ? "Muokattavissa kokeen aikana."
+    $("cLeave").textContent = lvIdle ? (lvMin0 ? "Poistua saa "+lvMin0+" min kokeen alusta." : "Ei poistumisaikaa.")
+      : !lvOn ? "Koe on päättynyt."
       : !S.leaveAt ? "Poistumisaikaa ei ole asetettu."
       : now>=S.leaveAt ? "Poistuminen sallittu klo "+hm(S.leaveAt)+" alkaen."
       : "Poistua saa klo "+hm(S.leaveAt)+" ("+Math.ceil((S.leaveAt-now)/60e3)+" min päästä)";
@@ -364,7 +404,7 @@ body.setup #setup{display:block}
     let dur=Math.max(1,parseInt($("fDur").value)||0)*60e3;
     const endStr=$("fEnd").value;
     if(endStr){ const [h,m]=endStr.split(":").map(Number); const d=new Date(); d.setHours(h,m,0,0); if(d.getTime()>now) dur=d.getTime()-now; }
-    const lvMin=Math.max(0,parseInt($("fLeave").value)||0);
+    const lvMin = Math.max(0, S.leaveMin ?? 30);
     if(S.status==="running"&&S.endAt>now&&!confirm("Koe on jo käynnissä. Aloitetaanko alusta?")) return;
     commit({status:"running",startAt:now,endAt:now+dur,leaveAt:lvMin?now+lvMin*60e3:0,pausedRemaining:0,title:$("fTitle").value.trim()||S.title||"Koe"});
   };
@@ -387,11 +427,58 @@ body.setup #setup{display:block}
   $("bNotice").onclick = () => { const v=$("fNotice").value.trim(); if(v) commit({notice:v}); };
   $("bNoticeClear").onclick = () => commit({notice:""});
 
+  // ---- Abitti-palvelimet
+  const CELL_OK = i => i<4 ? /[0-9]/ : /[A-ZÅÄÖ]/;
+  function addSrvRow(sv){
+    const list = $("srvList"); if(list.children.length>=10) return;
+    const row = document.createElement("div"); row.className="srvrow";
+    const nm = document.createElement("input"); nm.type="text"; nm.className="snm"; nm.maxLength=30; nm.placeholder="esim. kaato-paikka"; nm.setAttribute("aria-label","Palvelimen nimi"); nm.value = sv&&sv.name||"";
+    const cells = document.createElement("div"); cells.className="cells";
+    const inputs = [];
+    for(let i=0;i<6;i++){
+      const c=document.createElement("input"); c.type="text"; c.maxLength=8; c.autocomplete="off";
+      c.inputMode = i<4 ? "numeric" : "text"; c.setAttribute("aria-label", i<4 ? "Numero "+(i+1) : "Kirjain "+(i-3));
+      c.value = ((sv&&sv.code)||"")[i]||"";
+      c.addEventListener("focus", () => c.select());
+      c.addEventListener("input", e => {
+        const chars = c.value.toUpperCase().replace(/[^0-9A-ZÅÄÖ]/g,"").split("");
+        if(e.inputType==="insertFromPaste" && chars.length>1){
+          let j=i; c.value="";
+          chars.forEach(ch=>{ if(j<6 && CELL_OK(j).test(ch)){ inputs[j].value=ch; j++; } });
+          inputs[Math.min(j,5)].focus(); return;
+        }
+        const ch = chars.length ? chars[chars.length-1] : "";
+        c.value = ch && CELL_OK(i).test(ch) ? ch : "";
+        if(c.value && i<5) inputs[i+1].focus();
+      });
+      c.addEventListener("keydown", e => { if(e.key==="Backspace" && !c.value && i>0){ inputs[i-1].focus(); inputs[i-1].value=""; e.preventDefault(); } });
+      inputs.push(c); cells.appendChild(c);
+    }
+    const x = document.createElement("button"); x.type="button"; x.className="srvx"; x.textContent="×"; x.setAttribute("aria-label","Poista palvelin");
+    x.onclick = () => { row.remove(); if(!$("srvList").children.length) addSrvRow(); };
+    row.append(nm, cells, x); list.appendChild(row);
+    return nm;
+  }
+  function fillServers(){
+    const list = $("srvList"); list.textContent="";
+    const arr = (S.servers||[]); if(arr.length) arr.forEach(addSrvRow); else addSrvRow();
+  }
+  function readServers(){
+    return Array.from($("srvList").children).map(r=>({
+      name: r.querySelector(".snm").value.trim(),
+      code: Array.from(r.querySelectorAll(".cells input")).map(c=>c.value||" ").join("").trimEnd()
+    })).filter(x=>x.name||x.code.trim());
+  }
+  $("bSrvAdd").onclick = () => { const nm = addSrvRow(); if(nm) nm.focus(); };
+  $("bSrvSend").onclick = () => commit({servers: readServers()});
+  $("bSrvClear").onclick = () => { if(confirm("Tyhjennetäänkö palvelimet näytöltä?")){ commit({servers: []}); } };
+
   // ---- poistumisajan muokkaus kesken kokeen
   const leaveOn = () => S.status==="running"||S.status==="paused";
   document.querySelectorAll("[data-leave]").forEach(b=> b.onclick = () => {
-    if(!leaveOn()) return;
     const d = parseInt(b.dataset.leave)*60e3, now = Date.now();
+    if(S.status==="idle"){ commit({leaveMin: Math.max(0, (S.leaveMin ?? 30) + d/60e3)}); return; }
+    if(!leaveOn()) return;
     const base = S.leaveAt || Math.max(now, S.startAt);
     commit({leaveAt: Math.max(S.startAt, base+d)});
   });
@@ -401,7 +488,7 @@ body.setup #setup{display:block}
     commit({leaveAt: Math.max(S.startAt, d.getTime())});
   };
   $("bLeaveNow").onclick = () => { if(leaveOn()) commit({leaveAt: Date.now()}); };
-  $("bLeaveOff").onclick = () => { if(leaveOn() && confirm("Piilotetaanko poistumisaika näytöltä?")) commit({leaveAt: 0}); };
+  $("bLeaveOff").onclick = () => { if(S.status==="idle"){ commit({leaveMin: 0}); return; } if(leaveOn() && confirm("Piilotetaanko poistumisaika näytöltä?")) commit({leaveAt: 0}); };
 
   ["Laita puhelin äänettömälle ja laukkuun.","Kirjaudu koneelle omilla tunnuksillasi ja avaa koeympäristö.","Kirjoita nimesi ja opiskelijanumerosi jokaiseen vastauspaperiin.","Palauta vastauksesi ennen kuin poistut salista."].forEach(t=>{
     const b=document.createElement("button"); b.type="button"; b.textContent="+ "+t.split(" ").slice(0,3).join(" ")+"…";
