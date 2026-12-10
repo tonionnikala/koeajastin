@@ -39,8 +39,8 @@ button,input,textarea{font:inherit;color:inherit}
 .main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,56px);min-height:0}
 .main.noinstr{grid-template-columns:1fr}
 .main.noinstr #instrBox{display:none}
-#instrBox{min-height:0;overflow:auto;border-left:6px solid var(--line);padding-left:clamp(14px,2vw,32px)}
-#instr{font-size:clamp(18px,2.1vw,40px);line-height:1.45;white-space:pre-wrap;max-width:36ch;margin:0}
+#instrBox{min-height:0;overflow:hidden;border-left:6px solid var(--line);padding-left:clamp(14px,2vw,32px)}
+#instr{font-size:calc(clamp(18px,2.1vw,40px)*var(--k,1));line-height:1.45;white-space:pre-wrap;max-width:36ch;margin:0}
 .timebox{display:flex;flex-direction:column;justify-content:center;min-width:0}
 #status{font-size:clamp(18px,2vw,36px);color:var(--muted);margin:0 0 .2em}
 #remain{font-size:clamp(80px,13vw,260px);font-weight:600;line-height:.9;margin:0;color:var(--ok);letter-spacing:-.01em;transition:color .6s}
@@ -101,8 +101,8 @@ textarea{min-height:130px;resize:vertical;line-height:1.4}
 /* ---------- Abitti-palvelimet ---------- */
 #srvDisp{margin-bottom:.8em}
 #srvDisp:empty{display:none}
-.srvHead{font-size:clamp(16px,1.6vw,30px);color:var(--muted);margin:0 0 .35em}
-.srv{display:flex;align-items:center;flex-wrap:wrap;gap:.25em .7em;margin:0 0 .45em;font-size:clamp(20px,2.4vw,46px)}
+.srvHead{font-size:calc(clamp(16px,1.6vw,30px)*var(--k,1));color:var(--muted);margin:0 0 .35em}
+.srv{display:flex;align-items:center;flex-wrap:wrap;gap:.25em .7em;margin:0 0 .45em;font-size:calc(clamp(20px,2.4vw,46px)*var(--k,1))}
 .srv .nm{font-weight:700;min-width:5ch}
 .srv .cd{display:flex;gap:.18em}
 .srv .cd span{display:inline-grid;place-items:center;width:1.25em;height:1.5em;border:2px solid var(--line);border-radius:.18em;background:var(--panel);font-family:"Barlow Semi Condensed","Arial Narrow",sans-serif;font-weight:700}
@@ -180,7 +180,7 @@ body.setup #setup{display:block}
   </div>
   <div class="chrome">
     <span id="dot" title="Yhteys"></span>
-    <span class="ver">Versio 8</span>
+    <span class="ver">Versio 9</span>
     <button class="chip" id="fsBtn">Koko näyttö</button>
     <button class="chip" id="leaveRoom">Vaihda huone</button>
   </div>
@@ -258,7 +258,7 @@ body.setup #setup{display:block}
       <div class="btns"><button class="b primary" id="bNotice">Näytä</button><button class="b" id="bNoticeClear">Piilota</button></div>
       <p class="hint">Ilmoitus näkyy korostettuna näytön alareunassa, kunnes piilotat sen.</p>
     </fieldset>
-    <p class="hint">Versio 8 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
+    <p class="hint">Versio 9 – sama numero näkyy tykin näytön alakulmassa, kun liikutat hiirtä.</p>
     <p class="hint">Tiedot kulkevat julkisen ntfy.sh-palvelun kautta. Älä kirjoita ohjeisiin salasanoja tai henkilötietoja.</p>
   </div>
 </div>
@@ -290,6 +290,26 @@ body.setup #setup{display:block}
     const u=x=>html?"<small>"+x+"</small>":" "+x;
     return h===0 ? m+u("min") : h+u("h")+" "+pad(m)+u("min");
   }
+  // ---- vasen palsta skaalautuu mahtumaan ruudulle
+  let fitKey = "";
+  function fitLeft(force){
+    const box = $("instrBox");
+    if(!box || box.offsetParent===null || !box.clientHeight) return;
+    const key = box.textContent+"|"+box.clientWidth+"x"+box.clientHeight;
+    if(!force && key===fitKey) return;
+    const fits = () => box.scrollHeight<=box.clientHeight+1 && box.scrollWidth<=box.clientWidth+1;
+    box.style.overflowY = "hidden";
+    box.style.setProperty("--k","1");
+    if(!fits()){
+      let lo=0.3, hi=1;
+      for(let i=0;i<12;i++){ const mid=(lo+hi)/2; box.style.setProperty("--k",String(mid)); if(fits()) lo=mid; else hi=mid; }
+      box.style.setProperty("--k",String(lo));
+      if(!fits()) box.style.overflowY = "auto";
+    }
+    fitKey = box.textContent+"|"+box.clientWidth+"x"+box.clientHeight;
+  }
+  addEventListener("resize", () => fitLeft(true));
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitLeft(true));
   let lastLeaveFill = -1, lastSrvDisp = null, lastSrvFill = null;
   function render(){
     const now=Date.now();
@@ -316,6 +336,7 @@ body.setup #setup{display:block}
     }
     if(JSON.stringify(S.servers||[])!==lastSrvFill){ lastSrvFill = JSON.stringify(S.servers||[]); fillServers(); }
     $("mainGrid").classList.toggle("noinstr", !instr && !srvList.length);
+    fitLeft();
     const n=$("notice"); n.textContent=S.notice||""; n.classList.toggle("show",!!S.notice);
     let st=S.status, rem=remainingMs(now);
     if(st==="running"&&rem<=0) st="ended";
